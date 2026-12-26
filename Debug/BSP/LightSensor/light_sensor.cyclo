@@ -1,0 +1,6 @@
+../BSP/LightSensor/light_sensor.c:12:17:LightSensor_ReadRawOnce	2
+../BSP/LightSensor/light_sensor.c:26:6:LightSensor_Init	2
+../BSP/LightSensor/light_sensor.c:41:6:LightSensor_Update	3
+../BSP/LightSensor/light_sensor.c:69:10:LightSensor_GetRaw	1
+../BSP/LightSensor/light_sensor.c:74:7:LightSensor_GetVoltage	1
+../BSP/LightSensor/light_sensor.c:79:7:LightSensor_GetPercent	1

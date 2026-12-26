@@ -1,0 +1,5 @@
+../BSP/Servo/servo.c:34:6:Servo_Init	2
+../BSP/Servo/servo.c:48:6:Servo_SetAngle	2
+../BSP/Servo/servo.c:61:6:Servo_Lock	1
+../BSP/Servo/servo.c:70:6:Servo_Unlock	1
+../BSP/Servo/servo.c:76:9:Servo_GetStage	1
