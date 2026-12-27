@@ -19,7 +19,13 @@ RM := rm -rf
 -include BSP/LED/subdir.mk
 -include BSP/Buzzer/subdir.mk
 -include BSP/AHT20/subdir.mk
+-include Application/SerialCommandHandle/subdir.mk
+-include Application/RTCClock/subdir.mk
 -include Application/OledDisplay/subdir.mk
+-include Application/ModeSwitch/subdir.mk
+-include Application/LockCommandHandle/subdir.mk
+-include Application/KeyCommandHandle/subdir.mk
+-include Application/AutoLighting/subdir.mk
 -include objects.mk
 
 ifneq ($(MAKECMDGOALS),clean)

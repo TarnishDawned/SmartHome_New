@@ -31,7 +31,19 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "LockCommandHandle/lock_command_handle.h"
+#include "AutoLighting/auto_lighting.h"
 #include "OledDisplay/oled_display.h"
+#include "SerialCommandHandle/serial_command_handle.h"
+#include "KeyCommandHandle/key_command_handle.h"
+
+#include "OLED/oled.h"
+#include "AHT20/aht20.h"
+#include "LightSensor/light_sensor.h"
+#include "LED/led_pwm.h"
+#include "Buzzer/buzzer.h"
+#include "Servo/servo.h"
+#include "kkrtc/kk_rtc.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -63,7 +75,52 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+    if (huart == &huart1) {
+        if (Size < UART_RX_BUF_SIZE) {
+            receive_data[Size] = '\0';
+        } else {
+            receive_data[UART_RX_BUF_SIZE - 1] = '\0';
+        }
 
+        uart_get_flag = 1;
+
+        HAL_UARTEx_ReceiveToIdle_DMA(&huart1, receive_data, UART_RX_DMA_SIZE);
+        if (huart->Instance == USART1 && huart->hdmarx != NULL)
+        {
+            __HAL_DMA_DISABLE_IT(huart->hdmarx, DMA_IT_HT);
+        }
+    }
+}
+
+/**
+  * @brief  串口 DMA 发送完成回调，清忙标志。
+  */
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart == &huart1)
+    {
+        uart_tx_busy = 0;
+    }
+}
+
+/**
+  * @brief  串口错误回调，清忙标志并重启 DMA 接收。
+  */
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    if (huart == &huart1)
+    {
+        uart_tx_busy = 0;
+
+        HAL_UARTEx_ReceiveToIdle_DMA(&huart1, receive_data, UART_RX_DMA_SIZE);
+        if (huart->Instance == USART1 && huart->hdmarx != NULL)
+        {
+            __HAL_DMA_DISABLE_IT(huart->hdmarx, DMA_IT_HT);
+        }
+    }
+}
 /* USER CODE END 0 */
 
 /**
@@ -103,13 +160,53 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
+  /* 清除上电瞬间因电源抖动产生的外部中断挂起标志 */
+  __HAL_GPIO_EXTI_CLEAR_IT(PageDown_Pin);
+  __HAL_GPIO_EXTI_CLEAR_IT(PageUp_Pin);
+  __HAL_GPIO_EXTI_CLEAR_IT(Lock_Pin);
+  __HAL_GPIO_EXTI_CLEAR_IT(Unlock_Pin);
 
+  /* 使能备份域访问，才能读写 BKP 寄存器 */
+  __HAL_RCC_PWR_CLK_ENABLE();
+  __HAL_RCC_BKP_CLK_ENABLE();
+  HAL_PWR_EnableBkUpAccess();
+
+  /* RTC 初始化 */
+  KK_RTC_Init();
+
+  HAL_Delay(50);
+
+  OLED_Init();
+  AHT20_Init();
+  LightSensor_Init(&hadc1);
+  LED_PWM_Init();
+  Buzzer_Init();
+  Servo_Init();
+
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart1, receive_data, UART_RX_DMA_SIZE);
+  if (huart1.hdmarx != NULL)
+  {
+      __HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT);
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  // 串口命令处理
+	  SerialCommandHandle_Control();
+
+	  // 门锁命令处理
+	  LockCommandHandle_Control();
+
+	  // 按键处理
+	  KeyCommandHandle_Control();
+
+	  // 光照处理
+	  AutoLighting_Control();
+
+	  // OLED处理
 	  OledDisplay_PageDisplay();
     /* USER CODE END WHILE */
 
@@ -167,7 +264,49 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    static uint32_t tick_page_down = 0;
+    static uint32_t tick_page_up   = 0;
+    static uint32_t tick_lock      = 0;
+    static uint32_t tick_unlock    = 0;
+    uint32_t now = HAL_GetTick();
 
+    if (GPIO_Pin == PageDown_Pin)           /* PB0：下一页 */
+    {
+        /* 防毛刺：如果是高电平，说明是误触发，直接退出 */
+        if (HAL_GPIO_ReadPin(PageDown_GPIO_Port, PageDown_Pin) == GPIO_PIN_SET) return;
+        /* 消抖：200ms 内只响应一次 */
+        if (now - tick_page_down < KEY_DEBOUNCE_MS) return;
+
+        tick_page_down = now;
+        key_event = 1;
+    }
+    else if (GPIO_Pin == PageUp_Pin)        /* PA7：上一页 */
+    {
+        if (HAL_GPIO_ReadPin(PageUp_GPIO_Port, PageUp_Pin) == GPIO_PIN_SET) return;
+        if (now - tick_page_up < KEY_DEBOUNCE_MS) return;
+
+        tick_page_up = now;
+        key_event = 2;
+    }
+    else if (GPIO_Pin == Lock_Pin)          /* PA5：关锁 */
+    {
+        if (HAL_GPIO_ReadPin(Lock_GPIO_Port, Lock_Pin) == GPIO_PIN_SET) return;
+        if (now - tick_lock < KEY_DEBOUNCE_MS) return;
+
+        tick_lock = now;
+        lock_cmd = 2;
+    }
+    else if (GPIO_Pin == Unlock_Pin)        /* PA6：开锁 */
+    {
+        if (HAL_GPIO_ReadPin(Unlock_GPIO_Port, Unlock_Pin) == GPIO_PIN_SET) return;
+        if (now - tick_unlock < KEY_DEBOUNCE_MS) return;
+
+        tick_unlock = now;
+        lock_cmd = 1;
+    }
+}
 /* USER CODE END 4 */
 
 /**

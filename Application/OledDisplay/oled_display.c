@@ -7,25 +7,29 @@
 #include "LightSensor/light_sensor.h"
 #include "Buzzer/buzzer.h"
 #include "kkrtc/kk_rtc.h"
+#include "ModeSwitch/mode_switch.h"
 #include "Servo/servo.h"
+#include "LockCommandHandle/lock_command_handle.h"
+#include "oled_display.h"
 
 #define OLED_REFRESH_MS 200
-
-enum Display_Page
-{
-	PAGE_TEMP_HUMI,
-	PAGE_LIGHT,
-	PAGE_CLOCK,
-	PAGE_MODE,
-	PAGE_LOCK,
-};
 
 enum Display_Page display_page = PAGE_TEMP_HUMI;
 char oled_buf[50];
 
 void OledDisplay_PageDisplay()
 {
-	switch (display_page)
+	enum Display_Page page_to_show = display_page;
+	if (lock_display_until != 0 && (int32_t)(lock_display_until - HAL_GetTick()) > 0)
+	{
+	    page_to_show = PAGE_LOCK;
+	}
+	else
+	{
+	    lock_display_until = 0;
+	}
+
+	switch (page_to_show)
 	{
 		case PAGE_TEMP_HUMI:
 		{
@@ -92,14 +96,14 @@ void OledDisplay_PageDisplay()
             OLED_NewFrame();
             OLED_PrintString(0, 0, "MODE:", &font16x16, OLED_COLOR_NORMAL);
 
-//            if (control_mode == MODE_AUTO)
-//            {
-//                OLED_PrintString(0, 16, "AUTO", &font16x16, OLED_COLOR_NORMAL);
-//            }
-//            else
-//            {
-//                OLED_PrintString(0, 16, "MANUAL", &font16x16, OLED_COLOR_NORMAL);
-//            }
+            if (control_mode == MODE_AUTO)
+            {
+                OLED_PrintString(0, 16, "AUTO", &font16x16, OLED_COLOR_NORMAL);
+            }
+            else
+            {
+                OLED_PrintString(0, 16, "MANUAL", &font16x16, OLED_COLOR_NORMAL);
+            }
 
             OLED_ShowFrame();
             HAL_Delay(OLED_REFRESH_MS);
@@ -120,6 +124,7 @@ void OledDisplay_PageDisplay()
 
 		default:
 		{
+			display_page = PAGE_TEMP_HUMI;
 			break;
 		}
 	}

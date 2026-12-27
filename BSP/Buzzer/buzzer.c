@@ -3,7 +3,7 @@
 
 /* 低电平触发的有源蜂鸣器：低电平响，高电平停 */
 
-static uint8_t alarm_stage = 0;
+volatile uint8_t alarm_stage = 0;
 
 void Buzzer_Init(void)
 {

@@ -22,7 +22,13 @@ C_DEPS :=
 
 # Every subdirectory with source files must be described here
 SUBDIRS := \
+Application/AutoLighting \
+Application/KeyCommandHandle \
+Application/LockCommandHandle \
+Application/ModeSwitch \
 Application/OledDisplay \
+Application/RTCClock \
+Application/SerialCommandHandle \
 BSP/AHT20 \
 BSP/Buzzer \
 BSP/LED \

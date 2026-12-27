@@ -1,0 +1,2 @@
+../Application/SerialCommandHandle/serial_command_handle.c:24:13:UART_HandleCommand	232	static
+../Application/SerialCommandHandle/serial_command_handle.c:341:6:SerialCommandHandle_Control	16	static

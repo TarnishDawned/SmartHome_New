@@ -4,6 +4,8 @@
 
 #include "main.h"
 
+extern volatile uint8_t alarm_stage;
+
 void Buzzer_Init(void);
 void Buzzer_On(void);
 void Buzzer_Off(void);

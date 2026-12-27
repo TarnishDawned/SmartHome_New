@@ -40,7 +40,10 @@ Application/OledDisplay/oled_display.o: \
  D:/Project/STM32_Project/SmartHome_New/BSP/Buzzer/buzzer.h \
  D:/Project/STM32_Project/SmartHome_New/BSP/kkrtc/kk_rtc.h \
  ../Core/Inc/rtc.h \
- D:/Project/STM32_Project/SmartHome_New/BSP/Servo/servo.h
+ D:/Project/STM32_Project/SmartHome_New/Application/ModeSwitch/mode_switch.h \
+ D:/Project/STM32_Project/SmartHome_New/BSP/Servo/servo.h \
+ D:/Project/STM32_Project/SmartHome_New/Application/LockCommandHandle/lock_command_handle.h \
+ ../Application/OledDisplay/oled_display.h
 D:/Project/STM32_Project/SmartHome_New/BSP/OLED/oled.h:
 D:/Project/STM32_Project/SmartHome_New/BSP/OLED/font.h:
 ../Core/Inc/main.h:
@@ -83,4 +86,7 @@ D:/Project/STM32_Project/SmartHome_New/BSP/LightSensor/light_sensor.h:
 D:/Project/STM32_Project/SmartHome_New/BSP/Buzzer/buzzer.h:
 D:/Project/STM32_Project/SmartHome_New/BSP/kkrtc/kk_rtc.h:
 ../Core/Inc/rtc.h:
+D:/Project/STM32_Project/SmartHome_New/Application/ModeSwitch/mode_switch.h:
 D:/Project/STM32_Project/SmartHome_New/BSP/Servo/servo.h:
+D:/Project/STM32_Project/SmartHome_New/Application/LockCommandHandle/lock_command_handle.h:
+../Application/OledDisplay/oled_display.h:
